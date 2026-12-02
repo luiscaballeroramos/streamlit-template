@@ -113,18 +113,21 @@ la barra lateral, fuera del area repartida.
 
 ## Importar desde otra aplicacion
 
-Con este repositorio en una carpeta hermana, instala una dependencia editable
-en el entorno de la aplicacion consumidora:
+Fija la dependencia a un commit probado para que el entorno local y el despliegue
+instalen la misma revision. En el `requirements.txt` de la aplicacion consumidora,
+usa el SHA completo del commit:
 
-```powershell
-python -m pip install -e ..\streamlit-template
+```text
+streamlit-template @ git+https://github.com/luiscaballeroramos/streamlit-template.git@<commit-sha>
 ```
 
 ```python
 from streamlit_template import Layout, render_layout
 ```
 
-La instalacion editable utiliza directamente [layouts.py](layouts.py), sin
-copiarlo en cada aplicacion. Reinicia Streamlit tras cambiar el modulo compartido.
-La configuracion de empaquetado mantiene el codigo en la raiz; las paginas y
-pruebas de la aplicacion de ejemplo siguen usando su import local existente.
+Reemplaza `<commit-sha>` por los 40 caracteres del commit publicado que quieras
+usar. Para actualizar la API, prueba y publica primero el cambio en este
+repositorio; despues cambia el SHA en la aplicacion y vuelve a desplegarla. El
+paquete usa directamente [layouts.py](layouts.py), sin mantener una copia en cada
+aplicacion. La configuracion de empaquetado mantiene el codigo en la raiz; las
+paginas y pruebas de la aplicacion de ejemplo siguen usando su import local.

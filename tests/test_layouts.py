@@ -5,6 +5,18 @@ from layouts import Layout, render_layout
 
 
 class LayoutTests(unittest.TestCase):
+    def test_preserves_top_spacing_for_streamlit_header(self):
+        layout = Layout((("main",),), (1,), (1,))
+        with patch("layouts.st") as streamlit:
+            render_layout(
+                key="example", horizontal=layout, vertical=layout,
+                regions={"main": lambda: None},
+            )
+
+        css = streamlit.html.call_args.args[0]
+        self.assertIn("padding-bottom: 1rem;", css)
+        self.assertNotIn("padding-top", css)
+
     def test_rejects_non_rectangular_areas_and_invalid_weights(self):
         with self.assertRaisesRegex(ValueError, "rectangulo"):
             Layout((("main", "main"), ("main", "details")), (1, 1), (1, 1))

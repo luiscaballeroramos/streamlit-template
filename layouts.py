@@ -88,7 +88,7 @@ def render_layout(
     st.html(f"""
     <style>
     [data-testid="stMainBlockContainer"]:has({shell}) {{
-        padding-top: 1rem; padding-bottom: 1rem;
+        padding-bottom: 1rem;
     }}
     {shell} {{
         height: {"calc(100dvh - 5.75rem)" if screen else "auto"};
