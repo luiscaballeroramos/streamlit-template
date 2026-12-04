@@ -26,6 +26,9 @@ with st.sidebar:
     orientation = st.selectbox(
         "Distribucion", ["Automatica", "Horizontal", "Vertical"], key="demo-orientation",
     )
+    screen_size = st.selectbox(
+        "Tamano de pantalla", ["Automatico", "Grande", "Pequena"], key="demo-screen-size",
+    )
     height_mode = st.selectbox("Altura", ["Pantalla", "Fluida"], key="demo-height")
 
 
@@ -64,5 +67,6 @@ render_layout(
     regions={"filters": filters, "main": main_content, "details": details},
     header=header,
     orientation={"Automatica": "auto", "Horizontal": "horizontal", "Vertical": "vertical"}[orientation],
+    screen_size={"Automatico": "auto", "Grande": "large", "Pequena": "small"}[screen_size],
     height="screen" if height_mode == "Pantalla" else "fluid",
 )

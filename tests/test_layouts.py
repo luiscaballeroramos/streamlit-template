@@ -42,3 +42,61 @@ class LayoutTests(unittest.TestCase):
                 regions={"main": lambda: calls.append("main"), "details": lambda: calls.append("details")},
             )
         self.assertEqual(calls, ["main", "details"])
+
+    def test_auto_layout_switches_to_vertical_for_portrait_or_small_viewports(self):
+        horizontal = Layout((("main", "details"),), (1, 1), (1,))
+        vertical = Layout((("main",), ("details",)), (1,), (1, 1), min_height=400)
+        with patch("layouts.st") as streamlit:
+            render_layout(
+                key="example", horizontal=horizontal, vertical=vertical,
+                regions={"main": lambda: None, "details": lambda: None},
+                breakpoint=720,
+            )
+
+        css = streamlit.html.call_args.args[0]
+        self.assertIn("@media (orientation: portrait), (max-width: 720px)", css)
+        self.assertIn('grid-template-areas: "main" "details"', css)
+
+    def test_forced_orientation_overrides_screen_size(self):
+        horizontal = Layout((("main", "details"),), (1, 1), (1,))
+        vertical = Layout((("main",), ("details",)), (1,), (1, 1))
+        for orientation, screen_size, expected in (
+            ("horizontal", "small", 'grid-template-areas: "main details"'),
+            ("vertical", "large", 'grid-template-areas: "main" "details"'),
+        ):
+            with self.subTest(orientation=orientation), patch("layouts.st") as streamlit:
+                render_layout(
+                    key="example", horizontal=horizontal, vertical=vertical,
+                    regions={"main": lambda: None, "details": lambda: None},
+                    orientation=orientation, screen_size=screen_size,
+                )
+            css = streamlit.html.call_args.args[0]
+            self.assertIn(expected, css)
+            self.assertNotIn("@media", css)
+
+    def test_screen_size_can_preview_either_layout(self):
+        horizontal = Layout((("main", "details"),), (1, 1), (1,))
+        vertical = Layout((("main",), ("details",)), (1,), (1, 1))
+        for screen_size, expected in (
+            ("large", 'grid-template-areas: "main details"'),
+            ("small", 'grid-template-areas: "main" "details"'),
+        ):
+            with self.subTest(screen_size=screen_size), patch("layouts.st") as streamlit:
+                render_layout(
+                    key="example", horizontal=horizontal, vertical=vertical,
+                    regions={"main": lambda: None, "details": lambda: None},
+                    screen_size=screen_size,
+                )
+            css = streamlit.html.call_args.args[0]
+            self.assertIn(expected, css)
+            self.assertNotIn("@media", css)
+
+    def test_rejects_invalid_screen_size_and_breakpoint(self):
+        layout = Layout((("main",),), (1,), (1,))
+        for options in ({"screen_size": "medium"}, {"breakpoint": 0}, {"breakpoint": True}):
+            with self.subTest(options=options), patch("layouts.st"):
+                with self.assertRaisesRegex(ValueError, "tamano de pantalla"):
+                    render_layout(
+                        key="example", horizontal=layout, vertical=layout,
+                        regions={"main": lambda: None}, **options,
+                    )

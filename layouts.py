@@ -59,6 +59,8 @@ def render_layout(
     regions: Mapping[str, Callable[[], None]],
     header: Callable[[], None] | None = None,
     orientation: Literal["auto", "horizontal", "vertical"] = "auto",
+    screen_size: Literal["auto", "large", "small"] = "auto",
+    breakpoint: int = 600,
     height: Literal["screen", "fluid"] = "screen",
 ) -> None:
     """Render each region once; CSS alone switches between both layouts."""
@@ -66,12 +68,21 @@ def render_layout(
         raise ValueError("La clave del layout no es valida.")
     if horizontal.names != vertical.names or set(regions) != horizontal.names:
         raise ValueError("Ambos layouts y el contenido deben definir las mismas zonas.")
-    if orientation not in ("auto", "horizontal", "vertical") or height not in ("screen", "fluid"):
-        raise ValueError("Orientacion o modo de altura no valido.")
+    if (
+        orientation not in ("auto", "horizontal", "vertical")
+        or screen_size not in ("auto", "large", "small")
+        or type(breakpoint) is not int or breakpoint <= 0
+        or height not in ("screen", "fluid")
+    ):
+        raise ValueError("Orientacion, tamano de pantalla o modo de altura no valido.")
     if any(not callable(render) for render in regions.values()):
         raise ValueError("Cada zona necesita una funcion de renderizado.")
     screen = height == "screen"
-    selected = vertical if orientation == "vertical" else horizontal
+    selected = (
+        vertical
+        if orientation == "vertical" or (orientation == "auto" and screen_size == "small")
+        else horizontal
+    )
     shell = f".st-key-{key}-shell"
     grid = f".st-key-{key}-grid"
     wrapper = f'{shell} > [data-testid="stLayoutWrapper"]:has(> {grid})'
@@ -80,11 +91,13 @@ def render_layout(
         f"{grid} > div:has(> .st-key-{key}-{name}) {{ grid-area: {name}; }}"
         for name in sorted(regions)
     )
-    automatic = (
-        f"@media (orientation: portrait) {{ {grid} {{ {vertical.css(screen)} }} "
-        f"{wrapper} {{ min-height: {vertical.min_height}px; }} }}"
-        if orientation == "auto" else ""
-    )
+    automatic = ""
+    if orientation == "auto" and screen_size == "auto":
+        automatic = (
+            f"@media (orientation: portrait), (max-width: {breakpoint}px) "
+            f"{{ {grid} {{ {vertical.css(screen)} }} "
+            f"{wrapper} {{ min-height: {vertical.min_height}px; }} }}"
+        )
     st.html(f"""
     <style>
     [data-testid="stMainBlockContainer"]:has({shell}) {{

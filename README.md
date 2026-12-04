@@ -89,7 +89,14 @@ El contenido se ejecuta una vez en el orden de `regions`; este tambien es el
 orden de lectura y teclado, aunque CSS cambie la posicion visual. Conviene
 mantener un orden semantico coherente en ambas orientaciones.
 
-`orientation` admite `"auto"`, `"horizontal"` y `"vertical"`.
+`orientation` admite `"auto"`, `"horizontal"` y `"vertical"`. En automatico,
+el layout vertical se aplica en orientacion portrait o cuando el ancho de la
+ventana no supera el breakpoint.
+`screen_size` admite `"auto"` (predeterminado), `"large"` y `"small"` para
+detectar o previsualizar la distribucion. `breakpoint` define el ancho maximo
+en pixeles CSS para la distribucion pequena (600 por defecto).
+Forzar `orientation` a `"horizontal"` o `"vertical"` prevalece sobre
+`screen_size` y mantiene esa distribucion en cualquier tamano de ventana.
 `height` admite `"screen"` (predeterminado) y `"fluid"`. En modo fluido las
 filas crecen con el contenido: los porcentajes de alto no se aplican.
 `header` permite pasar una funcion para la cabecera dentro del marco.
@@ -106,6 +113,8 @@ la barra lateral, fuera del area repartida.
   espacio, se permite desplazar la pagina.
 - Los minimos de contenido se definen por layout. En modo pantalla cada zona
   permite scroll interno; no se ocultan zonas por ser una ventana estrecha.
+- El breakpoint solo elige entre los dos layouts proporcionados; no modifica
+  automaticamente tipografia, controles ni contenido de las zonas.
 - El CSS queda acotado por la clave del layout, pero usa selectores internos
   de Streamlit. Hay que validar en navegador al cambiar su version.
 - La API es inicial: se puede instalar desde este repositorio,
