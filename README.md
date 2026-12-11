@@ -123,12 +123,19 @@ compact = CompactLayout(
 Los nombres de visibilidad son claves de `st.container(key=...)`; el CSS queda
 limitado al layout que lo declara.
 
-### Estilos de layout
+### Estilos y tarjetas
 
 `LayoutStyle` permite ajustar `gap`, `padding`, `radius`, `border_width`,
 `min_height` y `viewport_offset` (rem). `edge_to_edge=True` elimina margenes
 y cabecera de Streamlit solo en la pagina que contiene ese layout.
 Sin estilo explicito se conservan los valores anteriores.
+
+`render_image_card(key=..., title=..., image_url=..., action=...)` muestra
+una imagen y widgets nativos superpuestos. `corner` y `footer` son funciones
+opcionales; `fit` admite `cover`/`contain` y `blur`, de 0 a 20 px.
+Acepta imagen ausente o URL HTTP(S); escapa el titulo y valida la URL.
+Cada callback se ejecuta una vez. Usa claves distintas para sus widgets.
+La demo **Tarjetas con acciones** no necesita red ni credenciales.
 
 ### Limites actuales
 

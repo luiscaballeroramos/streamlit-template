@@ -8,6 +8,17 @@ APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
 class AppTests(unittest.TestCase):
+    def test_card_actions_keep_state_on_orientation_change(self):
+        app = AppTest.from_file(str(APP), default_timeout=15).run()
+        app.switch_page(str(Path("pages") / "cards_demo.py")).run()
+        self.assertFalse(app.exception)
+        app.button(key="card-demo-open").click().run()
+        app.toggle(key="card-demo-saved").set_value(True).run()
+        app.selectbox[0].select("vertical").run()
+        self.assertFalse(app.exception)
+        self.assertTrue(app.toggle(key="card-demo-saved").value)
+        self.assertIn("Acciones: 1", [caption.value for caption in app.caption])
+
     def test_home_loads_without_credentials(self):
         app = AppTest.from_file(str(APP), default_timeout=15).run()
         self.assertEqual(len(app.exception), 0)
