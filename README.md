@@ -123,11 +123,18 @@ compact = CompactLayout(
 Los nombres de visibilidad son claves de `st.container(key=...)`; el CSS queda
 limitado al layout que lo declara.
 
+### Estilos de layout
+
+`LayoutStyle` permite ajustar `gap`, `padding`, `radius`, `border_width`,
+`min_height` y `viewport_offset` (rem). `edge_to_edge=True` elimina margenes
+y cabecera de Streamlit solo en la pagina que contiene ese layout.
+Sin estilo explicito se conservan los valores anteriores.
+
 ### Limites actuales
 
-- El marco descuenta 5.75 rem de la altura de ventana para la interfaz de
+- Por defecto el marco descuenta 5.75 rem de la altura de ventana para la interfaz de
   Streamlit y margenes; no mide dinamicamente barras personalizadas externas.
-- La altura minima del marco es 600 px. Si cabecera y zonas necesitan mas
+- La altura minima predeterminada del marco es 600 px. Si cabecera y zonas necesitan mas
   espacio, se permite desplazar la pagina.
 - Los minimos de contenido se definen por layout. En modo pantalla cada zona
   permite scroll interno; no se ocultan zonas por ser una ventana estrecha.

@@ -1,10 +1,27 @@
 import unittest
 from unittest.mock import patch
 
-from layouts import CompactLayout, Layout, render_layout
+from layouts import CompactLayout, Layout, LayoutStyle, render_layout
 
 
 class LayoutTests(unittest.TestCase):
+    def test_edge_to_edge_style_is_scoped_and_optional(self):
+        layout = Layout((("main",),), (1,), (1,))
+        with patch("layouts.st") as streamlit:
+            render_layout(
+                key="custom", horizontal=layout, vertical=layout,
+                regions={"main": lambda: None},
+                style=LayoutStyle(gap=0, padding=0, border_width=0, radius=0,
+                                  viewport_offset=0, min_height=300, edge_to_edge=True),
+            )
+        css = streamlit.html.call_args.args[0]
+        self.assertIn('stApp"]:has(.st-key-custom-shell)', css)
+        self.assertIn("height: calc(100dvh - 0rem)", css)
+        self.assertIn("padding: 0px; border: 0px", css)
+        for options in ({"gap": -1}, {"padding": True}, {"viewport_offset": float("nan")}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                LayoutStyle(**options)
+
     def test_preserves_top_spacing_for_streamlit_header(self):
         layout = Layout((("main",),), (1,), (1,))
         with patch("layouts.st") as streamlit:

@@ -52,6 +52,29 @@ class Layout:
 
 
 @dataclass(frozen=True)
+class LayoutStyle:
+    gap: int = 12
+    padding: int = 16
+    radius: int = 12
+    border_width: int = 1
+    viewport_offset: float = 5.75
+    min_height: int = 600
+    edge_to_edge: bool = False
+
+    def __post_init__(self) -> None:
+        if any(type(value) is not int or value < 0 for value in (
+            self.gap, self.padding, self.radius, self.border_width, self.min_height,
+        )):
+            raise ValueError("Las medidas del estilo deben ser enteros no negativos.")
+        if (
+            type(self.viewport_offset) not in (int, float)
+            or not math.isfinite(self.viewport_offset) or self.viewport_offset < 0
+            or type(self.edge_to_edge) is not bool
+        ):
+            raise ValueError("El ajuste de pantalla no es valido.")
+
+
+@dataclass(frozen=True)
 class CompactLayout:
     layout: Layout
     max_width: int | None = 599
@@ -90,6 +113,7 @@ def render_layout(
     breakpoint: int = 600,
     compact: CompactLayout | None = None,
     height: Literal["screen", "fluid"] = "screen",
+    style: LayoutStyle | None = None,
 ) -> None:
     """Render each region once; CSS alone switches between both layouts."""
     if not _name(key):
@@ -109,6 +133,10 @@ def render_layout(
         raise ValueError("La configuracion compacta debe ser una instancia de CompactLayout.")
     if compact is not None and compact.layout.names != horizontal.names:
         raise ValueError("El layout compacto debe definir las mismas zonas.")
+    if style is not None and not isinstance(style, LayoutStyle):
+        raise ValueError("El estilo debe ser una instancia de LayoutStyle.")
+    shell_gap = ".75rem" if style is None else f"{style.gap}px"
+    style = style or LayoutStyle()
     screen = height == "screen"
     selected = (
         vertical
@@ -158,14 +186,24 @@ def render_layout(
             f"{shell} {grid} {{ {compact.layout.css(screen)} }} "
             f"{compact_visible}{wide_hidden} }}"
         )
+    page_styles = ""
+    if style.edge_to_edge:
+        page_styles = f"""
+        {shell} {{ flex: 0 0 auto; }}
+        [data-testid="stApp"]:has({shell}) [data-testid="stHeader"] {{ display: none; }}
+        [data-testid="stMainBlockContainer"]:has({shell}) {{
+            padding: 0; max-width: none;
+        }}
+        """
     st.html(f"""
     <style>
+    {page_styles}
     [data-testid="stMainBlockContainer"]:has({shell}) {{
-        padding-bottom: 1rem;
+        padding-bottom: {"0" if style.edge_to_edge else "1rem"};
     }}
     {shell} {{
-        height: {"calc(100dvh - 5.75rem)" if screen else "auto"};
-        min-height: {"600px" if screen else "0"}; gap: .75rem;
+        height: {f"calc(100dvh - {style.viewport_offset:g}rem)" if screen else "auto"};
+        min-height: {f"{style.min_height}px" if screen else "0"}; gap: {shell_gap};
     }}
     {wrapper} {{
         flex: {"1 1 0" if screen else "0 0 auto"};
@@ -173,7 +211,7 @@ def render_layout(
     }}
     {grid} {{
         display: grid; height: {"100%" if screen else "auto"};
-        gap: 12px; {selected.css(screen)}
+        gap: {style.gap}px; {selected.css(screen)}
     }}
     {grid} > [data-testid="stLayoutWrapper"] {{
         min-width: 0; min-height: 0; height: {"100%" if screen else "auto"};
@@ -181,7 +219,7 @@ def render_layout(
     {placements}
     {region_selector} {{
         height: {"100%" if screen else "auto"}; min-width: 0; min-height: 0;
-        padding: 16px; border: 1px solid #94a3b8; border-radius: 12px;
+        padding: {style.padding}px; border: {style.border_width}px solid #94a3b8; border-radius: {style.radius}px;
         box-sizing: border-box; overflow: {"auto" if screen else "visible"};
         overflow-wrap: anywhere;
     }}
