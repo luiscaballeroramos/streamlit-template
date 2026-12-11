@@ -101,9 +101,27 @@ Forzar `orientation` a `"horizontal"` o `"vertical"` prevalece sobre
 filas crecen con el contenido: los porcentajes de alto no se aplican.
 `header` permite pasar una funcion para la cabecera dentro del marco.
 
+`CompactLayout` agrega, de forma opcional, un tercer layout y grupos de
+contenedores visibles solo en compacto o en amplio. Sus limites de ancho y alto
+son independientes de la orientacion normal. Si se omite, no cambia el
+comportamiento existente. El laboratorio muestra ambas variantes.
+
 El laboratorio incluye un segundo ejemplo con una zona principal que ocupa
 dos filas y un orden vertical diferente. Los controles de prueba estan en
 la barra lateral, fuera del area repartida.
+
+```python
+compact = CompactLayout(
+    layout=vertical,
+    max_width=599,
+    max_height=599,
+    compact_only=("compact-panel",),
+    wide_only=("wide-panel",),
+)
+```
+
+Los nombres de visibilidad son claves de `st.container(key=...)`; el CSS queda
+limitado al layout que lo declara.
 
 ### Limites actuales
 
@@ -113,8 +131,9 @@ la barra lateral, fuera del area repartida.
   espacio, se permite desplazar la pagina.
 - Los minimos de contenido se definen por layout. En modo pantalla cada zona
   permite scroll interno; no se ocultan zonas por ser una ventana estrecha.
-- El breakpoint solo elige entre los dos layouts proporcionados; no modifica
-  automaticamente tipografia, controles ni contenido de las zonas.
+- `breakpoint` solo cambia entre los layouts horizontal y vertical.
+  `CompactLayout` selecciona su layout y visibilidad por separado; ninguno
+  modifica automaticamente tipografia, controles ni contenido.
 - El CSS queda acotado por la clave del layout, pero usa selectores internos
   de Streamlit. Hay que validar en navegador al cambiar su version.
 - La API es inicial: se puede instalar desde este repositorio,
@@ -131,7 +150,7 @@ streamlit-template @ git+https://github.com/luiscaballeroramos/streamlit-templat
 ```
 
 ```python
-from streamlit_template import Layout, render_layout
+from streamlit_template import CompactLayout, Layout, render_layout
 ```
 
 Reemplaza `<commit-sha>` por los 40 caracteres del commit publicado que quieras

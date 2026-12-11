@@ -51,6 +51,33 @@ class Layout:
         )
 
 
+@dataclass(frozen=True)
+class CompactLayout:
+    layout: Layout
+    max_width: int | None = 599
+    max_height: int | None = None
+    compact_only: tuple[str, ...] = ()
+    wide_only: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.layout, Layout):
+            raise ValueError("El layout compacto debe ser una instancia de Layout.")
+        if self.max_width is None and self.max_height is None:
+            raise ValueError("Define un limite de ancho o de alto.")
+        if any(
+            value is not None and (type(value) is not int or value <= 0)
+            for value in (self.max_width, self.max_height)
+        ):
+            raise ValueError("Los limites compactos deben ser enteros positivos.")
+        if not isinstance(self.compact_only, tuple) or not isinstance(self.wide_only, tuple):
+            raise ValueError("Los grupos de contenedores deben ser tuplas de claves.")
+        keys = (*self.compact_only, *self.wide_only)
+        if any(not isinstance(key, str) or not _name(key) for key in keys):
+            raise ValueError("Las claves deben usar letras minusculas, numeros y guiones.")
+        if len(set(keys)) != len(keys):
+            raise ValueError("Una clave no puede aparecer en ambos grupos.")
+
+
 def render_layout(
     *,
     key: str,
@@ -61,6 +88,7 @@ def render_layout(
     orientation: Literal["auto", "horizontal", "vertical"] = "auto",
     screen_size: Literal["auto", "large", "small"] = "auto",
     breakpoint: int = 600,
+    compact: CompactLayout | None = None,
     height: Literal["screen", "fluid"] = "screen",
 ) -> None:
     """Render each region once; CSS alone switches between both layouts."""
@@ -77,6 +105,10 @@ def render_layout(
         raise ValueError("Orientacion, tamano de pantalla o modo de altura no valido.")
     if any(not callable(render) for render in regions.values()):
         raise ValueError("Cada zona necesita una funcion de renderizado.")
+    if compact is not None and not isinstance(compact, CompactLayout):
+        raise ValueError("La configuracion compacta debe ser una instancia de CompactLayout.")
+    if compact is not None and compact.layout.names != horizontal.names:
+        raise ValueError("El layout compacto debe definir las mismas zonas.")
     screen = height == "screen"
     selected = (
         vertical
@@ -97,6 +129,34 @@ def render_layout(
             f"@media (orientation: portrait), (max-width: {breakpoint}px) "
             f"{{ {grid} {{ {vertical.css(screen)} }} "
             f"{wrapper} {{ min-height: {vertical.min_height}px; }} }}"
+        )
+    compact_styles = ""
+    if compact is not None:
+        conditions = []
+        if compact.max_width is not None:
+            conditions.append(f"(max-width: {compact.max_width}px)")
+        if compact.max_height is not None:
+            conditions.append(f"(max-height: {compact.max_height}px)")
+        compact_default = "".join(
+            f'{shell} [data-testid="stLayoutWrapper"]:has(> .st-key-{name}) '
+            "{ display: none; }"
+            for name in compact.compact_only
+        )
+        compact_visible = "".join(
+            f'{shell} [data-testid="stLayoutWrapper"]:has(> .st-key-{name}) '
+            "{ display: flex; }"
+            for name in compact.compact_only
+        )
+        wide_hidden = "".join(
+            f'{shell} [data-testid="stLayoutWrapper"]:has(> .st-key-{name}) '
+            "{ display: none; }"
+            for name in compact.wide_only
+        )
+        compact_styles = (
+            f"{compact_default}"
+            f"@media {', '.join(conditions)} {{ "
+            f"{shell} {grid} {{ {compact.layout.css(screen)} }} "
+            f"{compact_visible}{wide_hidden} }}"
         )
     st.html(f"""
     <style>
@@ -126,6 +186,7 @@ def render_layout(
         overflow-wrap: anywhere;
     }}
     {automatic}
+    {compact_styles}
     </style>
     """)
     with st.container(key=f"{key}-shell"):

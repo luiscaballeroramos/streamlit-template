@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from layouts import Layout, render_layout
+from layouts import CompactLayout, Layout, render_layout
 
 
 class LayoutTests(unittest.TestCase):
@@ -100,3 +100,50 @@ class LayoutTests(unittest.TestCase):
                         key="example", horizontal=layout, vertical=layout,
                         regions={"main": lambda: None}, **options,
                     )
+
+    def test_compact_layout_adds_scoped_visibility_and_independent_breakpoints(self):
+        horizontal = Layout((("main", "details"),), (1, 1), (1,))
+        vertical = Layout((("main",), ("details",)), (1,), (1, 1))
+        compact = Layout((("details",), ("main",)), (1,), (1, 1))
+
+        with patch("layouts.st") as streamlit:
+            render_layout(
+                key="example", horizontal=horizontal, vertical=vertical,
+                regions={"main": lambda: None, "details": lambda: None},
+                compact=CompactLayout(
+                    compact, max_width=599, max_height=599,
+                    compact_only=("example-compact",),
+                    wide_only=("example-wide",),
+                ),
+            )
+
+        css = streamlit.html.call_args.args[0]
+        self.assertIn("@media (max-width: 599px), (max-height: 599px)", css)
+        self.assertIn(".st-key-example-shell .st-key-example-grid", css)
+        self.assertIn('grid-template-areas: "details" "main"', css)
+        self.assertIn(".st-key-example-compact", css)
+        self.assertIn(".st-key-example-wide", css)
+        self.assertIn("{ display: flex; }", css)
+        self.assertIn("{ display: none; }", css)
+
+    def test_compact_layout_is_optional_and_validates_its_regions(self):
+        layout = Layout((("main",),), (1,), (1,))
+        with patch("layouts.st") as streamlit:
+            render_layout(
+                key="example", horizontal=layout, vertical=layout,
+                regions={"main": lambda: None},
+            )
+        self.assertNotIn(".st-key-example-compact", streamlit.html.call_args.args[0])
+
+        with self.assertRaisesRegex(ValueError, "limite"):
+            CompactLayout(layout, max_width=None, max_height=None)
+        with self.assertRaisesRegex(ValueError, "enteros positivos"):
+            CompactLayout(layout, max_width=True)
+        with self.assertRaisesRegex(ValueError, "ambos grupos"):
+            CompactLayout(layout, compact_only=("example",), wide_only=("example",))
+        with self.assertRaisesRegex(ValueError, "mismas zonas"):
+            render_layout(
+                key="example", horizontal=layout, vertical=layout,
+                regions={"main": lambda: None},
+                compact=CompactLayout(Layout((("other",),), (1,), (1,))),
+            )

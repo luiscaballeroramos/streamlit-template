@@ -1,6 +1,6 @@
 import streamlit as st
 
-from layouts import Layout, render_layout
+from layouts import CompactLayout, Layout, render_layout
 
 
 HORIZONTAL = Layout(
@@ -18,6 +18,10 @@ HORIZONTAL_ALTERNATIVE = Layout(
 VERTICAL_ALTERNATIVE = Layout(
     areas=(("main",), ("filters",), ("details",)),
     columns=(100,), rows=(60, 20, 20), min_height=600,
+)
+COMPACT = Layout(
+    areas=(("filters",), ("main",), ("details",)),
+    columns=(100,), rows=(1, 2, 1), min_height=600,
 )
 
 with st.sidebar:
@@ -52,6 +56,10 @@ def main_content() -> None:
 
 def details() -> None:
     st.subheader("Detalles")
+    with st.container(key="demo-wide-note"):
+        st.caption("Contenido visible en la vista amplia.")
+    with st.container(key="demo-compact-note"):
+        st.caption("Contenido alternativo en la vista compacta.")
     if st.checkbox("Mostrar texto largo", key="demo-long"):
         for index in range(12):
             st.write(f"Detalle {index + 1}: contenido de prueba para comprobar el desplazamiento.")
@@ -68,5 +76,10 @@ render_layout(
     header=header,
     orientation={"Automatica": "auto", "Horizontal": "horizontal", "Vertical": "vertical"}[orientation],
     screen_size={"Automatico": "auto", "Grande": "large", "Pequena": "small"}[screen_size],
+    compact=CompactLayout(
+        COMPACT, max_width=599, max_height=599,
+        compact_only=("demo-compact-note",),
+        wide_only=("demo-wide-note",),
+    ),
     height="screen" if height_mode == "Pantalla" else "fluid",
 )
